@@ -22,9 +22,8 @@ import bluesky.plan_stubs as bps
 #RE.install_suspender(shutterb_suspender)
 
 
-
 ring_current = EpicsSignal('SR:OPS-BI{DCCT:1}I:Real-I')
-sus = SuspendFloor(ring_current, 100, resume_thresh=400, sleep=600)
+sus = SuspendFloor(ring_current, 100, resume_thresh=348, sleep=600)
 RE.install_suspender(sus)
 
 absorber_pos = EpicsSignal( 'XF:11BMB-ES{SM:1-Ax:ArmR}Mtr.RBV')

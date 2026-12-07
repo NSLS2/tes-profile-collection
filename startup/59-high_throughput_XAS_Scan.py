@@ -10,10 +10,6 @@ def High_throughput_XAS():
     pass
 #[holder_type, holder_ID, holer_owner, holder_content] = sample_holders()
 
-
-
-
-
 def load_holder(holder_type, holder_id):
     holder_type = str(holder_type)
     holder_id = str(holder_id)
@@ -34,8 +30,6 @@ def unload_holder(holder_type, holder_id):
         yield from go_return_holder(holder_type, holder_id)
         yield from go_robot_parking()
 
-
-
 def sample(holder_type, sample_position):
     x = sample_positions[holder_type][sample_position][0]
     y = sample_positions[holder_type][sample_position][1]
@@ -45,8 +39,7 @@ def sample(holder_type, sample_position):
     yield from bps.mv(sample_smart.x, x, sample_smart.y, y,sample_smart.z, z,sample_smart.ry, ry)
 
     return True
-
-
+''''''
 def scan_holder(holder_type, holder_owner, sample_list):
 
     if ready_to_scan():
@@ -57,10 +50,27 @@ def scan_holder(holder_type, holder_owner, sample_list):
         sample_name = sample_list[:,1]
         dwell_time = sample_list[:,7]
         num_scans = sample_list[:,8]
+        detector_position = sample_list[:,9]
+        use_excel = sample_list[:,10]
 
         for ii in range(sample_position.size):
+            use_excel_flag = str(use_excel[ii]).strip().upper()
+            if use_excel_flag == 'Y':
+                x_pos = np.array([float(v) for v in sample_list[:, 11]])
+                y_pos = np.array([float(v) for v in sample_list[:, 12]])
+                z_pos = np.array([float(v) for v in sample_list[:, 13]])
+                ry_pos = np.array([float(v) for v in sample_list[:, 14]])
 
-            yield from bps.mv(sample_smart.x, sample_positions[holder_type][str(sample_position[ii])][0], sample_smart.y, sample_positions[holder_type][str(sample_position[ii])][1], sample_smart.z, sample_positions[holder_type][str(sample_position[ii])][2], sample_smart.ry, sample_positions[holder_type][str(sample_position[ii])][3])
+                x_target, y_target, z_target, ry_target = x_pos[ii], y_pos[ii], z_pos[ii], ry_pos[ii]
+
+                yield from bps.mv(sample_smart.x, x_target,
+                                      sample_smart.y, y_target,
+                                      sample_smart.z, z_target,
+                                      sample_smart.ry, ry_target,)
+                yield from bps.mv(SDD_smart.x, detector_position[ii])
+            else:
+                yield from bps.mv(sample_smart.x, sample_positions[holder_type][str(sample_position[ii])][0], sample_smart.y, sample_positions[holder_type][str(sample_position[ii])][1], sample_smart.z, sample_positions[holder_type][str(sample_position[ii])][2], sample_smart.ry, sample_positions[holder_type][str(sample_position[ii])][3])
+                yield from bps.mv(SDD_smart.x, detector_position[ii])
             absorption_edge = element_to_roi_smart[element[ii].lower()+"_"+edge[ii].lower()][2]
             scan_range = list(map(float, sample_list[:, 5][ii].strip('][').split(',')))
             E_scan_range = np.add(scan_range, absorption_edge)
@@ -103,8 +113,6 @@ def scan_holder(holder_type, holder_owner, sample_list):
 
 
 
-
-
 def auto_scan(holder_index = None):
     if input ("Please make sure the sample stage is EMPTY ! ! ! y/n     ") == "y":
         [holder_owners,holder_types, holder_lists, sample_lists]= sample_holders(holder_index)
@@ -120,7 +128,6 @@ def auto_scan(holder_index = None):
             home_robot_smart("Y")
             yield from bps.mv(robot_smart.ry, 0)
             home_robot_smart("Ry")
-
 
 def only_scan(holder_index):
     if input ("Please make sure the sample stage is IN Position ! ! ! y/n     ") == "y":

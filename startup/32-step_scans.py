@@ -55,15 +55,7 @@ def _get_v_with_dflt(sig, dflt):
 def E_Step_Scan(scan_title, *, operator, element, edge, detector, dwell_time=3, E_sections, step_size, num_scans):
 #def E_Step_Scan(dwell_time,*, scan_title = "abc",E_sections = [2700, 2800, 2900, 3200], step_size = [4, 1, 2], num_scans=2, element = 's'):
 
-    e_back = yield from _get_v_with_dflt(mono.e_back, 1977.04)
-    energy_cal = yield from _get_v_with_dflt(mono.cal, 0.40118)
-    print(e_back,energy_cal)
-    def _energy_to_linear(energy):
-        energy = np.asarray(energy)
-        return 28.2474 + 35.02333 * np.tan(
-            np.pi / 2 - 2 * np.arcsin(e_back / energy) + np.deg2rad(energy_cal)
-        )
-
+    # Step the DCM Bragg energy motor (XF:08BM-OP{DCM-Ax:Energy}Mtr) directly in energy
     #for v in ["p1600=0", "p1607=4", "p1601=5", "p1602 = 2", "p1600=1"]:
         #yield from bps.mv(dtt, v)
         #yield from bps.sleep(0.1)
@@ -104,10 +96,7 @@ def E_Step_Scan(scan_title, *, operator, element, edge, detector, dwell_time=3, 
 
     yield from bps.mv(sclr.cnts.preset_time, dwell_time,
                       xs.cam.acquire_time, dwell_time, xssmart.cam.acquire_time, dwell_time)#setting dwell time
-    ept_linear =  _energy_to_linear(ept)
     #yield from bps.mv(sclr.set_mode,"counting")
-    yield from bps.mv(mono.linear.velocity, 0.1)
-    #print(mono.linear.velocity)
 
     #yield from bps.sleep(0.1)
     #@bpp.monitor_during_decorator([xs.channel1.rois.roi01.value])
@@ -125,8 +114,8 @@ def E_Step_Scan(scan_title, *, operator, element, edge, detector, dwell_time=3, 
             print(detector)
             return (yield from list_scan(
                 [sclr, xs],
-                mono.linear,
-                ept_linear,
+                mono.bragg_energy,
+                ept,
                 md={
                     "prefect_post_processors": ["export_E_step"],
                     "scan_title": scan_title,
@@ -157,8 +146,8 @@ def E_Step_Scan(scan_title, *, operator, element, edge, detector, dwell_time=3, 
             print(detector)
             return (yield from list_scan(
                 [sclr, xssmart],
-                mono.linear,
-                ept_linear,
+                mono.bragg_energy,
+                ept,
                 md={
                     "prefect_post_processors": ["export_E_step"],
                     "scan_title": scan_title,

@@ -1,6 +1,7 @@
 print(f"Loading {__file__!r} ...")
 
 from ophyd import EpicsSignal, EpicsSignalRO, EpicsMotor, Device, Component as Cpt
+from ophyd import FormattedComponent as FCpt
 
 
 class MresMotor(EpicsMotor):
@@ -17,6 +18,13 @@ xy_stage = XYStage("XF:08BMES-OP{SM:1-Ax:", name="xy_stage")
 xy_stage.x.velocity.kind = "normal"
 
 
+class DCMEnergyMotor(EpicsMotor):
+    # Bragg and YGap offsets used by the DCM kinematics to calculate energy;
+    # recorded as configuration so every scan using the energy captures them.
+    bragg_offset = FCpt(EpicsSignal, "XF:08BM-OP{{DCM-Ax:Bragg}}Mtr.OFF", kind="config")
+    ygap_offset = FCpt(EpicsSignal, "XF:08BM-OP{{DCM-Ax:YGap}}Mtr.OFF", kind="config")
+
+
 class Mono(Device):
     # pseudo axis and configuration
     energy = Cpt(EpicsMotor, "x08bm:mon")
@@ -26,6 +34,9 @@ class Mono(Device):
     # linear drive
     linear = Cpt(MresMotor, "XF:08BMA-OP{Mono:1-Ax:Linear}Mtr")
     tilt = Cpt(MresMotor, "XF:08BMA-OP{Mono:1-Ax:Tilt}Mtr")
+
+    # DCM Bragg energy
+    bragg_energy = Cpt(DCMEnergyMotor, "XF:08BM-OP{DCM-Ax:Energy}Mtr")
 
 
 mono = Mono(name="mono")

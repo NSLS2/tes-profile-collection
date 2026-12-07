@@ -234,8 +234,8 @@ def go_load_holder():
             elif robot_status == "catch 2x":
                 yield from bps.mv(robot_smart.z, robot_z_rotating)
                 yield from bps.mv(robot_smart.x, robot_x_rotating)
-#                yield from bps.mv(robot_smart.y, robot_y_rotating)
-                yield from bps.mv(robot_smart.ry, robot_ry_rotating)
+                yield from bps.mv(robot_smart.y, robot_y_rotating)
+#                yield from bps.mv(robot_smart.ry, robot_ry_rotating)
                 yield from bps.mv(robot_smart.ry, robot_ry_loading)
                 yield from bps.mv(robot_smart.x, robot_x_loading)
                 yield from bps.mv(robot_smart.z, robot_z_loading)
@@ -301,8 +301,8 @@ def go_return_holder(holder_type, holder_Index):
             yield from go_robot_parking()
             return True
         elif int(holder_Index) > 20:
-            yield from bps.mv(robot_smart.z, holder_z)
             yield from bps.mv(robot_smart.x, holder_x)
+            yield from bps.mv(robot_smart.z, holder_z)
             yield from bps.mv(robot_smart.y, holder_y)
             yield from go_robot_parking()
             return True
@@ -322,8 +322,8 @@ def go_return_holder(holder_type, holder_Index):
                 yield from go_robot_parking()
                 return True
             elif int(holder_Index) > 20:
-                yield from bps.mv(robot_smart.z, holder_z)
                 yield from bps.mv(robot_smart.x, holder_x)
+                yield from bps.mv(robot_smart.z, holder_z)
                 yield from bps.mv(robot_smart.y, holder_y)
                 yield from go_robot_parking()
                 return True

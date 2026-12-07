@@ -249,18 +249,22 @@ def tes_data(scanID=-1, scan_iter=0):
 def export_Esmart_step(scanID=-1, scan_iter=0):
     run = tiled_reading_client[scanID]  # read data from databroker
 
-    e_back = yield from _get_v_with_dflt(mono.e_back, 1977.04)
-    energy_cal = yield from _get_v_with_dflt(mono.cal, 0.40118)
+    if "mono_bragg_energy" in run["primary"]["data"]:
+        E = run["primary"]["data"]["mono_bragg_energy"].read()
+    else:
+        # Older runs scanned the linear stage; convert its position to energy.
+        e_back = yield from _get_v_with_dflt(mono.e_back, 1977.04)
+        energy_cal = yield from _get_v_with_dflt(mono.cal, 0.40118)
 
-    def _linear_to_energy(linear):
-        linear = np.asarray(linear)
-        return e_back / np.sin(
-            np.deg2rad(45)
-            + 0.5 * np.arctan((28.2474 - linear) / 35.02333)
-            + np.deg2rad(energy_cal) / 2
-        )
+        def _linear_to_energy(linear):
+            linear = np.asarray(linear)
+            return e_back / np.sin(
+                np.deg2rad(45)
+                + 0.5 * np.arctan((28.2474 - linear) / 35.02333)
+                + np.deg2rad(energy_cal) / 2
+            )
 
-    E = _linear_to_energy(run["primary"]["data"]["mono_linear"].read())
+        E = _linear_to_energy(run["primary"]["data"]["mono_linear"].read())
 
     # E = h.table()['mono_energy']
     I0 = run["primary"]["data"]["I0"].read()
@@ -310,6 +314,13 @@ def export_Esmart_step(scanID=-1, scan_iter=0):
         #"user_input": start["user_input"],
         "derived_input": start["derived_input"],
     }
+
+    try:
+        dcm_config = run["primary"]["config"]["mono_bragg_energy"]
+        file_head["dcm_bragg_offset"] = float(dcm_config["mono_bragg_energy_bragg_offset"].read()[0])
+        file_head["dcm_ygap_offset"] = float(dcm_config["mono_bragg_energy_ygap_offset"].read()[0])
+    except KeyError:
+        pass  # older runs, before the DCM offsets were recorded
 
     filepath = os.path.expanduser(
         f"~/Users/Data/{start['operator']}/{dt.date().isoformat()}/E_step/"
