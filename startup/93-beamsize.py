@@ -47,7 +47,6 @@ def X_Step_Scan(scan_title, *, operator, element, dwell_time=3, x_sections, step
     #@bpp.baseline_decorator([mono, xy_stage])
     # TODO put in other meta data
     def scan_once():
-        #yield from bps.mv(mono.linear.velocity, 0.5)
         return (yield from list_scan(
             [sclr, xs],
             xy_stage.x,
@@ -71,7 +70,6 @@ def X_Step_Scan(scan_title, *, operator, element, dwell_time=3, x_sections, step
             }
 
         ))
-        #yield from bps.mv(mono.linear.velocity, 0.1)
 
 
     for scan_iter in range(num_scans):
@@ -151,7 +149,6 @@ def Y_Step_Scan(scan_title, *, operator, element, dwell_time=3, y_sections, step
     #@bpp.baseline_decorator([mono, xy_stage])
     # TODO put in other meta data
     def scan_once():
-        #yield from bps.mv(mono.linear.velocity, 0.5)
         return (yield from list_scan(
             [sclr, xs],
             xy_stage.y,
@@ -175,7 +172,6 @@ def Y_Step_Scan(scan_title, *, operator, element, dwell_time=3, y_sections, step
             }
 
         ))
-        #yield from bps.mv(mono.linear.velocity, 0.1)
 
 
     for scan_iter in range(num_scans):

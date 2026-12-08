@@ -1,7 +1,6 @@
 print(f"Loading {__file__!r} ...")
 
 from bluesky.suspenders import SuspendFloor, SuspendBoolHigh, SuspendCeil
-import bluesky.plan_stubs as bps
 
 #ring_suspender = SuspendFloor(ring_curr, 190, resume_thresh=400, sleep=300)#,
                               #post_plan=beamline_align_v3_for_suspenders)
@@ -41,10 +40,8 @@ ring_suspender = SuspendFloor(ring_current, 50, resume_thresh=399, sleep=60)
 # ring_current, 50, resume_thresh=399, sleep=60
 
 solenoid_v_suspenderCeil = SuspendCeil(solenoid_v, 0.3, resume_thresh = 0.1, sleep = 2,
-                                       #post_plan = mono_tilt
                                        )
 solenoid_v_suspenderFloor = SuspendFloor(solenoid_v, -0.3, resume_thresh = -0.1, sleep = 2,
-                                       #post_plan = mono_tilt
                                        )
 
 I0_suspender = SuspendFloor(I0, 0.04, resume_thresh= 0.05, sleep = 2)
@@ -64,35 +61,3 @@ for s in RE.suspenders:
     print(f"  - {s}")
 """
 #####################################
-
-
-'''
-
-def mono_tilt():
-    H_Top = H_feedback_top.value
-    sole_v = solenoid_v.value
-    direction = 1
-    while H_feedback_top.value > 0.05 and abs(solenoid_v.value) > 0.15:
-        yield from bps.mv(mono.tilt, mono.tilt.position + direction*5)
-        yield from bps.sleep(1)
-        if H_feedback_top.value - H_Top >=0 or abs(solenoid_v.value) - abs(sole_v) <=0:
-            direction = 1
-
-'''
-'''
-
-        if solenoid_v.value >= 0.3 && solenoid_v.value <=0.33:
-            bps.mv(mono.tilt, mono.tilt.position+5)
-            yield from bps.sleep(1)
-        elif solenoid_v.value <= -0.3 && solenoid_v.value >= -0.33:
-            bps.mv(mono.tilt, mono.tilt.position-5)
-            yield from bps.sleep(1)
-        elif solenoid_v.value <= -0.336:
-            bps.mv(mono.tilt, mono.tilt.position+5)
-            yield from bps.sleep(1)
-         elif solenoid_v.value >= 0.336:
-            bps.mv(mono.tilt, mono.tilt.position-5)
-            yield from bps.sleep(1)
-        else:
-            break
-'''

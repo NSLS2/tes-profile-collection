@@ -1,6 +1,7 @@
 print(f"Loading {__file__!r} ...")
 
 import datetime
+import math
 import os.path
 import pprint
 
@@ -41,6 +42,36 @@ def _validate_motor_limits(motor, start, stop, k):
 def _get_v_with_dflt(sig, dflt):
     ret = yield from bps.read(sig)
     return ret[sig.name]["value"] if ret is not None else dflt
+
+
+def _calculate_energy_fly_bins(start, stop, step_size, motor_resolution):
+    if start == stop:
+        raise ValueError("start and stop energy must differ")
+    if step_size <= 0:
+        raise ValueError("step_size must be positive")
+    if (
+        motor_resolution is None
+        or not math.isfinite(motor_resolution)
+        or motor_resolution == 0
+    ):
+        raise ValueError("energy motor resolution must be finite and nonzero")
+
+    motor_resolution = abs(motor_resolution)
+    direction = 1 if stop > start else -1
+    prescale = max(1, math.floor(step_size / (5 * motor_resolution)))
+    actual_step_size = prescale * 5 * motor_resolution
+    num_pixels = math.floor(abs(stop - start) / actual_step_size)
+    if num_pixels < 1:
+        raise ValueError("energy range must span at least one actual step")
+
+    bin_edges = [
+        start + direction * actual_step_size * index
+        for index in range(num_pixels + 1)
+    ]
+    bin_centers = [
+        (left + right) / 2 for left, right in zip(bin_edges, bin_edges[1:])
+    ]
+    return direction, prescale, actual_step_size, num_pixels, bin_centers
 
 
 x_centers = Signal(value=[], name="x_centers", kind="normal")
@@ -436,44 +467,12 @@ def E_fly(
     assert step_size > 0, f"step_size ({step_size}) must be more than 0"
     assert num_scans > 0, f"num_scans ({num_scans}) must be more than 0"
 
-    e_back = yield from _get_v_with_dflt(mono.e_back, 1977.04)
-    energy_cal = yield from _get_v_with_dflt(mono.cal, 0.40118)
-#    roi = rois(element)
-#    yield from bps.mv(xs.channel1.rois.roi01.bin_low, roi[0])
-#    yield from bps.sleep(0.5)
-#    yield from bps.mv(xs.channel1.rois.roi01.bin_high, roi[1])
-#    yield from bps.sleep(0.5)
-
-    def _linear_to_energy(linear):
-        linear = np.asarray(linear)
-        return e_back / np.sin(
-            np.deg2rad(45)
-            + 0.5 * np.arctan((28.2474 - linear) / 35.02333)
-            + np.deg2rad(energy_cal) / 2
-        )
-
-    def _energy_to_linear(energy):
-        energy = np.asarray(energy)
-        return 28.2474 + 35.02333 * np.tan(
-            np.pi / 2 - 2 * np.arcsin(e_back / energy) + np.deg2rad(energy_cal)
-        )
-
-    # get limits in linear parameters
-    l_start, l_stop = _energy_to_linear([start, stop])
-    l_step_size = np.diff(_energy_to_linear([start, start + step_size]))
-
-    # scale to match motor resolution
-    lmres = yield from _get_v_with_dflt(mono.linear.mres, 0.0001666)
-
-    prescale = int(np.floor((l_step_size / (5 * lmres))))
-    a_l_step_size = prescale * (5 * lmres)
-
-    num_pixels = int(np.floor((l_stop - l_start) / a_l_step_size))
-    print(f"l_start={l_start} l_stop={l_stop} a_l_step_size={a_l_step_size}")
+    motor_resolution = yield from _get_v_with_dflt(mono.energy.mres, None)
+    direction, prescale, actual_step_size, num_pixels, bin_centers = (
+        _calculate_energy_fly_bins(start, stop, step_size, motor_resolution)
+    )
+    print(f"start={start} stop={stop} actual_step_size={actual_step_size}")
     print(f"=========== num_pixels={num_pixels} ==============")
-
-    bin_edges = _linear_to_energy(l_start + a_l_step_size * np.arange(num_pixels + 1))
-    bin_centers = (bin_edges[:-1] + bin_edges[1:]) / 2
 
     yield from bps.mv(E_centers, bin_centers)
 
@@ -507,7 +506,7 @@ def E_fly(
         yield from bps.mv(xspress3.total_points, num_pixels)
         yield from bps.mv(xspress3.cam.num_images, num_pixels)
 
-    @bpp.reset_positions_decorator([mono.linear])
+    @bpp.reset_positions_decorator([mono.energy])
     @bpp.stage_decorator([sclr])
     # @bpp.subs_decorator({"all": [roi_livegrid]})
     #@bpp.monitor_during_decorator([xs.channel01.mcaroi01.total_rbv.value])
@@ -526,11 +525,11 @@ def E_fly(
                 "step_size": step_size,
             },
             "derived_input": {
-                "l_start": l_start,
-                "l_stop": l_stop,
-                "l_step_size": l_step_size,
-                "lmres": lmres,
-                "actual_l_step_size": a_l_step_size,
+                "energy_start": start,
+                "energy_stop": stop,
+                "energy_step_size": step_size,
+                "energy_motor_resolution": motor_resolution,
+                "actual_energy_step_size": actual_step_size,
                 "fly_velocity": flyspeed,
                 "num_pixels": num_pixels,
                 "prescale": prescale,
@@ -549,11 +548,11 @@ def E_fly(
             # go to start of row
 
             yield from bps.checkpoint()
-            yield from bps.mv(mono.linear.velocity, 0.15)
-            yield from bps.mv(mono.linear, l_start)
+            yield from bps.mv(mono.energy.velocity, 0.15)
+            yield from bps.mv(mono.energy, start)
             yield from bps.sleep(0.2)
             # set the fly speed
-            yield from bps.mv(mono.linear.velocity, flyspeed)
+            yield from bps.mv(mono.energy.velocity, flyspeed)
 
             yield from bps.trigger_and_read([mono], name="row_ends")
 
@@ -571,13 +570,13 @@ def E_fly(
 
             # fly the motor
             yield from bps.abs_set(
-                mono.linear, l_stop + a_l_step_size, group=f"fly_energy_{y}"
+                mono.energy, stop + direction * actual_step_size, group=f"fly_energy_{y}"
             )
             yield from bps.wait(group=f"fly_energy_{y}")
 
             yield from bps.trigger_and_read([mono], name="row_ends")
 
-            yield from bps.mv(mono.linear.velocity, flyspeed)
+            yield from bps.mv(mono.energy.velocity, flyspeed)
             # hard coded to let the sclr count its fingers and toes
             yield from bps.sleep(0.1)
             # read and save the struck
@@ -587,11 +586,11 @@ def E_fly(
                 yield from bps.read(xspress3)
 
             yield from bps.save()
-            yield from bps.mv(mono.linear.velocity, 0.15)
+            yield from bps.mv(mono.energy.velocity, 0.15)
             yield from bps.sleep(0.2)
 
         for scan_iter in range(num_scans):
-            #yield from bps.mv(mono.linear.velocity, 0.3)
+            #yield from bps.mv(mono.energy.velocity, 0.3)
             print(num_scans)
             if xspress3 is not None:
                 yield from bps.mv(xspress3.fly_next, True)
@@ -715,19 +714,8 @@ def XANES_mapping(
     #@bpp.baseline_decorator([mono, xy_stage])
     # TODO put in other meta data
 
-    e_back = yield from _get_v_with_dflt(mono.e_back, 1977.04)
-    energy_cal = yield from _get_v_with_dflt(mono.cal, 0.40118)
-
-
-    def _energy_to_linear(energy):
-        energy = np.asarray(energy)
-        return 28.2474 + 35.02333 * np.tan(
-            np.pi / 2 - 2 * np.arcsin(e_back / energy) + np.deg2rad(energy_cal)
-        )
-
     for E_e in ept:
-        l_start = _energy_to_linear([E_e])
-        yield from bps.mv(mono.linear, l_start)
+        yield from bps.mv(mono.energy, E_e)
         yield from bps.sleep(2)
         yield from xy_fly(
             scan_title=scan_title,

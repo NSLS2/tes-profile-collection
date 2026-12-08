@@ -19,6 +19,8 @@ xy_stage.x.velocity.kind = "normal"
 
 
 class DCMEnergyMotor(EpicsMotor):
+    # Read for scaler binning without adding MRES to the run configuration.
+    mres = Cpt(EpicsSignal, ".MRES", kind="omitted")
     # Bragg and YGap offsets used by the DCM kinematics to calculate energy;
     # recorded as configuration so every scan using the energy captures them.
     bragg_offset = FCpt(EpicsSignal, "XF:08BM-OP{{DCM-Ax:Bragg}}Mtr.OFF", kind="config")
@@ -26,22 +28,10 @@ class DCMEnergyMotor(EpicsMotor):
 
 
 class Mono(Device):
-    # pseudo axis and configuration
-    energy = Cpt(EpicsMotor, "x08bm:mon")
-    cal = Cpt(EpicsSignal, "x08bm:mono_cal")
-    e_back = Cpt(EpicsSignal, "x08bm:E_back")
-
-    # linear drive
-    linear = Cpt(MresMotor, "XF:08BMA-OP{Mono:1-Ax:Linear}Mtr")
-    tilt = Cpt(MresMotor, "XF:08BMA-OP{Mono:1-Ax:Tilt}Mtr")
-
-    # DCM Bragg energy
-    bragg_energy = Cpt(DCMEnergyMotor, "XF:08BM-OP{DCM-Ax:Energy}Mtr")
-
+    energy = Cpt(DCMEnergyMotor, "XF:08BM-OP{DCM-Ax:Energy}Mtr")
 
 mono = Mono(name="mono")
 #mono.energy.settle_time = 3
-mono.linear.settle_time = 1
 #mono.settle_time = 1
 
 dtt = EpicsSignal("XF:08BM-CT{MC:06}Asyn.AOUT", name="dtt", string=True)

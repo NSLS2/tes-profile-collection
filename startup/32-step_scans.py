@@ -103,8 +103,6 @@ def E_Step_Scan(scan_title, *, operator, element, edge, detector, dwell_time=3, 
     #@bpp.baseline_decorator([mono, xy_stage])
     # TODO put in other meta data
     def scan_once(scan_index):
-   #     l_start = _energy_to_linear(ept[0])
-   #     yield from bps.mv(mono.linear, l_start)
 
         yield from bps.checkpoint()
 
@@ -114,7 +112,7 @@ def E_Step_Scan(scan_title, *, operator, element, edge, detector, dwell_time=3, 
             print(detector)
             return (yield from list_scan(
                 [sclr, xs],
-                mono.bragg_energy,
+                mono.energy,
                 ept,
                 md={
                     "prefect_post_processors": ["export_E_step"],
@@ -146,7 +144,7 @@ def E_Step_Scan(scan_title, *, operator, element, edge, detector, dwell_time=3, 
             print(detector)
             return (yield from list_scan(
                 [sclr, xssmart],
-                mono.bragg_energy,
+                mono.energy,
                 ept,
                 md={
                     "prefect_post_processors": ["export_E_step"],
@@ -171,8 +169,6 @@ def E_Step_Scan(scan_title, *, operator, element, edge, detector, dwell_time=3, 
                 }))
         else:
             print("Detector not defined")
-        #, LivePlot('sclr', 'mono_linear'))
-        #yield from bps.mv(mono.linear.velocity, 0.1)
 
 
     for scan_index in range(int(num_scans)):

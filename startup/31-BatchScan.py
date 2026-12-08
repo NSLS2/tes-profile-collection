@@ -13,7 +13,7 @@ def Batch_E_fly(index=None):
     file_path = os.path.join(get_ipython().profile_dir.location, 'config/BatchScan_Para.xls')
     data = np.array(pd.read_excel(file_path, sheet_name="E_fly", index_col=0))
     xy_fly_stage = xy_stage
-    yield from bps.mv(mono.linear.velocity, 0.3)
+    yield from bps.mv(mono.energy.velocity, 0.3)
 
     if index is None:
         index = range(data.shape[0])
@@ -36,7 +36,7 @@ def Batch_E_fly(index=None):
             detector = xs
 
         yield from bps.mv(xy_fly_stage.x, x, xy_fly_stage.y, y, xy_fly_stage.z, z)
-        yield from bps.mv(mono.linear.velocity, 0.1)
+        yield from bps.mv(mono.energy.velocity, 0.1)
         yield from E_fly(
             scan_title,
             operator=operator,
@@ -58,24 +58,8 @@ def Batch_xy_fly(index=None):
     file_path = os.path.join(get_ipython().profile_dir.location, 'config/BatchScan_Para.xls')
     data = np.array(pd.read_excel(file_path, sheet_name="xy_fly", index_col=0).dropna())
     xy_fly_stage = xy_stage
-    e_back = yield from _get_v_with_dflt(mono.e_back, 1977.04)
-    energy_cal = yield from _get_v_with_dflt(mono.cal, 0.40118)
-    def _linear_to_energy(linear):
-        linear = np.asarray(linear)
-        return e_back / np.sin(
-            np.deg2rad(45)
-            + 0.5 * np.arctan((28.2474 - linear) / 35.02333)
-            + np.deg2rad(energy_cal) / 2
-        )
-
-    def _energy_to_linear(energy):
-        energy = np.asarray(energy)
-        return 28.2474 + 35.02333 * np.tan(
-            np.pi / 2 - 2 * np.arcsin(e_back / energy) + np.deg2rad(energy_cal)
-        )
     if index is None:
         index = range(data.shape[0])
-    # @bpp.reset_positions_decorator([mono.linear])
     for ii in index:
         x = data[ii, 0]
         y = data[ii, 1]
@@ -96,8 +80,7 @@ def Batch_xy_fly(index=None):
 
         yield from bps.mv(xy_fly_stage.x, x, xy_fly_stage.y, y, xy_fly_stage.z, z)
         yield from bps.sleep(2)
-        l_start = _energy_to_linear([E_e])
-        yield from bps.mv(mono.linear, l_start)
+        yield from bps.mv(mono.energy, E_e)
         yield from xy_fly(
             scan_title=scan_title,
             beamline_operator=operator,
