@@ -33,7 +33,7 @@ def X_Step_Scan(scan_title, *, operator, element, dwell_time=3, x_sections, step
     ept = []
     for ii in range(step_size.shape[0]):
         ept = ept[0:-1]
-        ept = np.append(ept, np.linspace(x_sections[ii], x_sections[ii+1], np.int((x_sections[ii+1] - x_sections[ii])/step_size[ii])+1))
+        ept = np.append(ept, np.linspace(x_sections[ii], x_sections[ii+1], int((x_sections[ii+1] - x_sections[ii])/step_size[ii])+1))
 #        print(ept)
     sclr.set_mode("counting")
     yield from bps.mv(xs.external_trig, False) # xs triger mode false means internal trigger
@@ -137,7 +137,7 @@ def Y_Step_Scan(scan_title, *, operator, element, dwell_time=3, y_sections, step
     ept = []
     for ii in range(step_size.shape[0]):
         ept = ept[0:-1]
-        ept = np.append(ept, np.linspace(y_sections[ii], y_sections[ii+1], np.int((y_sections[ii+1] - y_sections[ii])/step_size[ii])+1))
+        ept = np.append(ept, np.linspace(y_sections[ii], y_sections[ii+1], int((y_sections[ii+1] - y_sections[ii])/step_size[ii])+1))
 #        print(ept)
     sclr.set_mode("counting")
     yield from bps.mv(xs.external_trig, False) # xs triger mode false means internal trigger

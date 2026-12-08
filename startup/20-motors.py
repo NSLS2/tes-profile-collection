@@ -26,23 +26,13 @@ class DCMEnergyMotor(EpicsMotor):
 
 
 class Mono(Device):
-    # pseudo axis and configuration
-    energy = Cpt(EpicsMotor, "x08bm:mon")
-    cal = Cpt(EpicsSignal, "x08bm:mono_cal")
-    e_back = Cpt(EpicsSignal, "x08bm:E_back")
-
-    # linear drive
-    #linear = Cpt(MresMotor, "XF:08BMA-OP{Mono:1-Ax:Linear}Mtr")
-    #tilt = Cpt(MresMotor, "XF:08BMA-OP{Mono:1-Ax:Tilt}Mtr")
-
-    # DCM Bragg energy
+    # The old mono (energy pseudo axis x08bm:mon, x08bm:mono_cal, x08bm:E_back
+    # and the Mono:1 linear and tilt drives) was replaced by the DCM and its
+    # PVs no longer exist. Energy is set with the DCM Bragg energy motor.
     bragg_energy = Cpt(DCMEnergyMotor, "XF:08BM-OP{DCM-Ax:Energy}Mtr")
 
 
 mono = Mono(name="mono")
-#mono.energy.settle_time = 3
-#mono.linear.settle_time = 1
-#mono.settle_time = 1
 
 dtt = EpicsSignal("XF:08BM-CT{MC:06}Asyn.AOUT", name="dtt", string=True)
 

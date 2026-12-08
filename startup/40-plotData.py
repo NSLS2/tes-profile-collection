@@ -21,7 +21,7 @@ def pltxas(scanID = -1, mode = 'TEY'):
         E = h.table('energy_bins')['E_centers'][1]
 
     else:
-        E = h['baseline']['data']['mono_energy'].read()
+        E = h['primary']['data']['mono_bragg_energy'].read()
         I0 = h['primary']['data']['I0'].read()
         I_TEY = h['primary']['data']['fbratio'].read()
         # If = h['primary']['data']['xs_channel1_rois_roi01_value_sum']

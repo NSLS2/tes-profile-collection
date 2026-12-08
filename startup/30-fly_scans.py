@@ -43,6 +43,14 @@ def _get_v_with_dflt(sig, dflt):
     return ret[sig.name]["value"] if ret is not None else dflt
 
 
+def _linear_stage_plan_removed(plan_name):
+    raise NotImplementedError(
+        f"{plan_name} flew the old mono linear stage, which was removed when the "
+        "DCM was installed. Energy fly scans have not been ported to the DCM yet; "
+        "use E_Step_Scan, which steps mono.bragg_energy."
+    )
+
+
 x_centers = Signal(value=[], name="x_centers", kind="normal")
 x_centers.tolerance = 1e-15
 y_centers = Signal(value=[], name="y_centers", kind="normal")
@@ -428,7 +436,8 @@ E_centers.tolerance = 1e-15
 
 def E_fly(
         scan_title, *, operator, element, start, stop, step_size, num_scans, flyspeed=0.05):
-    
+    _linear_stage_plan_removed("E_fly")
+
     xspress3 = xs
     xspress3.fluor.kind = Kind.normal
     
@@ -692,7 +701,7 @@ def XANES_mapping(
     ept = []
     for ii in range(step_size.shape[0]):
         ept = ept[0:-1]
-        ept = np.append(ept, np.linspace(E_sections[ii], E_sections[ii+1], np.int((E_sections[ii+1] - E_sections[ii])/step_size[ii])+1))
+        ept = np.append(ept, np.linspace(E_sections[ii], E_sections[ii+1], int((E_sections[ii+1] - E_sections[ii])/step_size[ii])+1))
     #yield from bps.mv(sclr.set_mode,"counting")
 
     #yield from bps.sleep(0.1)
@@ -700,19 +709,8 @@ def XANES_mapping(
     #@bpp.baseline_decorator([mono, xy_stage])
     # TODO put in other meta data
 
-    e_back = yield from _get_v_with_dflt(mono.e_back, 1977.04)
-    energy_cal = yield from _get_v_with_dflt(mono.cal, 0.40118)
-
-
-    def _energy_to_linear(energy):
-        energy = np.asarray(energy)
-        return 28.2474 + 35.02333 * np.tan(
-            np.pi / 2 - 2 * np.arcsin(e_back / energy) + np.deg2rad(energy_cal)
-        )
-
     for E_e in ept:
-        l_start = _energy_to_linear([E_e])
-        yield from bps.mv(mono.linear, l_start)
+        yield from bps.mv(mono.bragg_energy, E_e)
         yield from bps.sleep(2)
         yield from xy_fly(
             scan_title=scan_title,

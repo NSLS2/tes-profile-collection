@@ -29,7 +29,8 @@ def validate_motor_limits(motor, start, stop, k):
 
 def E_fly_smart(
         scan_title, *, operator, element, edge, start, stop, step_size, num_scans, flyspeed=0.05):
-    
+    _linear_stage_plan_removed("E_fly_smart")
+
     xspress3 = xssmart
     xspress3.fluor.kind = Kind.normal
     

@@ -49,6 +49,17 @@ def _get_v_with_dflt(sig, dflt):
     return ret[sig.name]["value"] if ret is not None else dflt
 
 
+def _set_xs_roi_from_table(element, roi=1):
+    """Set an xs MCA ROI from the element_to_roi table in 10-rois.py.
+
+    Most entries are (low bin, high bin), as used by the old Xspress3 ROI
+    plugin (bin_low, bin_high); a few are (low bin, width, edge energy).
+    The current Xspress3 ROIs take a start bin and a width.
+    """
+    low, second = rois(element)[:2]
+    size = second - low if second > low else second
+    mcaroi = getattr(xs.channel01, f"mcaroi{roi:02d}")
+    yield from bps.mv(mcaroi.min_x, int(low), mcaroi.size_x, int(size))
 
 
 #@bpp.baseline_decorator([mono, xy_stage])
@@ -59,12 +70,6 @@ def E_Step_Scan(scan_title, *, operator, element, edge, detector, dwell_time=3, 
     #for v in ["p1600=0", "p1607=4", "p1601=5", "p1602 = 2", "p1600=1"]:
         #yield from bps.mv(dtt, v)
         #yield from bps.sleep(0.1)
-    roi = rois(element)
-    yield from bps.mv(xs.channel1.rois.roi01.bin_low, roi[0],
-                  xs.channel1.rois.roi01.bin_high, roi[1])
-    yield from bps.sleep(0.1)
-    xs.channel1.rois.roi01.bin_low.set(roi[0])
-    xs.channel1.rois.roi01.bin_high.set(roi[1])
     E_sections = np.array(E_sections)
     step_size = np.array(step_size)
     detector = detector
@@ -78,6 +83,7 @@ def E_Step_Scan(scan_title, *, operator, element, edge, detector, dwell_time=3, 
     sclr.set_mode("counting")
 
     if detector == "xs":
+        yield from _set_xs_roi_from_table(element)
         xs.hdf5.spec = "XSP3"
         xs.bulk_data_spec ="XSP3"
         xs.fluor.kind = Kind.omitted

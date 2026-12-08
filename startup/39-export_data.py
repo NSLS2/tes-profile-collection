@@ -147,13 +147,36 @@ def export_E_fly(scanID=-1):
         print(f"Data exported to {filepath}")
 
 
+def _step_scan_energy(run):
+    """Energy of each point of an E_Step_Scan run.
+
+    The DCM Bragg energy readback when it was recorded, otherwise the
+    requested points from the start document.
+    """
+    data = run["primary"]["data"]
+    if "mono_bragg_energy" in data:
+        return data["mono_bragg_energy"].read()
+    return np.asarray(run.start["user_input"]["E_points"])
+
+
+def _dcm_offsets(run):
+    """DCM Bragg and YGap offsets recorded with the run, if any."""
+    try:
+        dcm_config = run["primary"]["config"]["mono_bragg_energy"]
+        return {
+            "dcm_bragg_offset": float(dcm_config["mono_bragg_energy_bragg_offset"].read()[0]),
+            "dcm_ygap_offset": float(dcm_config["mono_bragg_energy_ygap_offset"].read()[0]),
+        }
+    except KeyError:
+        return {}  # older runs, before the DCM offsets were recorded
+
+
 def export_E_step(scanID=-1, scan_iter=0):
 
     run = tiled_reading_client[scanID]  # read data from databroker
 
-    E = tiled_reading_client[scanID].start['E_points']
+    E = _step_scan_energy(run)
 
-    # E = h.table()['mono_energy']
     I0 = run["primary"]["data"]["I0"].read()
     I_TEY = run["primary"]["data"]["fbratio"].read()
     It = run["primary"]["data"]["It"].read()
@@ -203,6 +226,7 @@ def export_E_step(scanID=-1, scan_iter=0):
         #"user_input": start["user_input"],
         "derived_input": start["derived_input"],
     }
+    file_head.update(_dcm_offsets(run))
 
     filepath = os.path.expanduser(
         f"~/Users/Data/{start['operator']}/{dt.date().isoformat()}/E_step/"
@@ -249,24 +273,8 @@ def tes_data(scanID=-1, scan_iter=0):
 def export_Esmart_step(scanID=-1, scan_iter=0):
     run = tiled_reading_client[scanID]  # read data from databroker
 
-    if "mono_bragg_energy" in run["primary"]["data"]:
-        E = run["primary"]["data"]["mono_bragg_energy"].read()
-    else:
-        # Older runs scanned the linear stage; convert its position to energy.
-        e_back = yield from _get_v_with_dflt(mono.e_back, 1977.04)
-        energy_cal = yield from _get_v_with_dflt(mono.cal, 0.40118)
+    E = _step_scan_energy(run)
 
-        def _linear_to_energy(linear):
-            linear = np.asarray(linear)
-            return e_back / np.sin(
-                np.deg2rad(45)
-                + 0.5 * np.arctan((28.2474 - linear) / 35.02333)
-                + np.deg2rad(energy_cal) / 2
-            )
-
-        E = _linear_to_energy(run["primary"]["data"]["mono_linear"].read())
-
-    # E = h.table()['mono_energy']
     I0 = run["primary"]["data"]["I0"].read()
     I_TEY = run["primary"]["data"]["fbratio"].read()
     It = run["primary"]["data"]["It"].read()
@@ -314,13 +322,7 @@ def export_Esmart_step(scanID=-1, scan_iter=0):
         #"user_input": start["user_input"],
         "derived_input": start["derived_input"],
     }
-
-    try:
-        dcm_config = run["primary"]["config"]["mono_bragg_energy"]
-        file_head["dcm_bragg_offset"] = float(dcm_config["mono_bragg_energy_bragg_offset"].read()[0])
-        file_head["dcm_ygap_offset"] = float(dcm_config["mono_bragg_energy_ygap_offset"].read()[0])
-    except KeyError:
-        pass  # older runs, before the DCM offsets were recorded
+    file_head.update(_dcm_offsets(run))
 
     filepath = os.path.expanduser(
         f"~/Users/Data/{start['operator']}/{dt.date().isoformat()}/E_step/"

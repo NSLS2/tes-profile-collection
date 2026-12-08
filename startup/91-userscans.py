@@ -215,7 +215,7 @@ RE(scan_with_random_walk(detectors=[vstream, I0, ring_current],
 """
 
 
-@bpp.stage_decorator([vstream] + [mono.energy])
+@bpp.stage_decorator([vstream] + [mono.bragg_energy])
 @bpp.run_decorator()
 def scan_with_delay(dets, motor, start, stop, num_points, sleep=3.0):
     positions = np.linspace(start, stop, num_points)
@@ -227,7 +227,7 @@ def scan_with_delay(dets, motor, start, stop, num_points, sleep=3.0):
 
 def overnight_20220812(energies=[3000, 5000], num_points=13):
     for en in energies:
-        yield from bps.mv(mono.energy, en)
+        yield from bps.mv(mono.bragg_energy, en)
         yield from bps.sleep(3.0)
         yield from bp.rel_grid_scan([vstream, I0, ring_current],
                                     kbh.dsh, -0.1, 0.1, num_points,
