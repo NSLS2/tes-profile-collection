@@ -214,7 +214,7 @@ from bluesky.callbacks import LiveGrid
 
 # Add extra devices to the baseline.
 # Don't use the baseline decorator because it can create conflicts.
-sd.baseline.extend([mono, xy_stage])
+sd.baseline.extend([mono])
 
 # Testing VI with Yonghua
 

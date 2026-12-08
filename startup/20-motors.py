@@ -2,21 +2,38 @@ print(f"Loading {__file__!r} ...")
 
 from ophyd import EpicsSignal, EpicsSignalRO, EpicsMotor, Device, Component as Cpt
 from ophyd import FormattedComponent as FCpt
+from ophyd import Signal
+from ophyd.sim import SynAxis
 
 
-class MresMotor(EpicsMotor):
-    mres = Cpt(EpicsSignal, ".MRES", kind="config")
+class SoftAxis(SynAxis):
+    """Software-only stand-in for a retired EpicsMotor; it has no PVs.
+
+    Provides what older plans use from a motor: position, set/move,
+    velocity, mres, limits and user_readback.
+    """
+    mres = Cpt(Signal, value=0.0002, kind="config")
+
+    @property
+    def user_readback(self):
+        return self.readback
+
+    @property
+    def limits(self):
+        return (float("-inf"), float("inf"))
 
 
-class XYStage(Device):
-    x = Cpt(MresMotor, "X}Mtr")
-    y = Cpt(MresMotor, "Y}Mtr")
-    z = Cpt(EpicsMotor, "Z}Mtr")
+class SoftXYStage(Device):
+    x = Cpt(SoftAxis)
+    y = Cpt(SoftAxis)
+    z = Cpt(SoftAxis)
 
-xy_stage = XYStage("XF:08BMES-OP{SM:1-Ax:", name="xy_stage")
 
+# The XF:08BMES-OP{SM:1-Ax:...} sample stage is no longer used. Many plans
+# still refer to xy_stage, so keep the name but back it with soft axes that
+# never touch EPICS. Its positions are meaningless.
+xy_stage = SoftXYStage(name="xy_stage")
 xy_stage.x.velocity.kind = "normal"
-
 
 class DCMEnergyMotor(EpicsMotor):
     # Bragg and YGap offsets used by the DCM kinematics to calculate energy;
@@ -51,7 +68,7 @@ toroidal_mirror = ToroidalMirror("XF:08BMA-OP{Mir:FM-Ax:", name="toroidal_mirror
 #toroidal_mirror.dsh.kind = "hinted"
 #toroidal_mirror.ush.kind = "hinted"
 
-
+"""
 class SSA(Device):
     inboard = Cpt(EpicsMotor, "I}Mtr")
     outboard = Cpt(EpicsMotor, "O}Mtr")
@@ -61,7 +78,7 @@ ssa = SSA("XF:08BMES-OP{SSA:1-Ax:", name="ssa")
 ssa.kind = "hinted"
 ssa.inboard.kind = "hinted"
 ssa.outboard.kind = "hinted"
-
+"""
 
 sd.baseline = [
 ]
